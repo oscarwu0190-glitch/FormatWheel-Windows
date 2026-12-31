@@ -1,0 +1,10 @@
+FormatWheel Windows is an original Windows implementation inspired by Elise616's MIT-licensed project:
+https://github.com/Elise616/FormatWheel
+No original application source, game music, or game assets were copied.
+This distribution includes:
+- Go runtime and golang.org/x/image under BSD-style terms (included).
+- Python 3.13.17 official 64-bit embedded runtime (Runtime/LICENSE.txt).
+- Vendored official Python wheels; their licenses and third-party notices are preserved in Runtime/Lib/site-packages and .dist-info/licenses.
+- U²-Net lightweight model by Xuebin Qin et al. (Pattern Recognition 2020), upstream https://github.com/xuebinqin/U-2-Net, Apache License 2.0 (included); upstream author's weight licensing clarification https://github.com/xuebinqin/U-2-Net/issues/208. The ONNX conversion is distributed by rembg at https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx (unchanged bytes); model SHA-256 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8. Dataset rights remain separate as described by upstream.
+- ONNX Runtime MIT, PDFium BSD-family licenses, and packages as per preserved notices.
+Microsoft Office and FFmpeg are not distributed. Office is used only when a user selects an Office action.

@@ -1,0 +1,18 @@
+# Local data, binaries, and downloaded runtimes
+/Runtime/
+/dist/
+/build/
+*.exe
+*.zip
+*.whl
+*.onnx
+*.pyd
+*.dll
+__pycache__/
+*.pyc
+.env
+.env.*
+settings.json
+*.log
+.DS_Store
+Thumbs.db
