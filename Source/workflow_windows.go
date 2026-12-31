@@ -410,7 +410,7 @@ func startWorkflow() {
 	mainStatus = "連續轉檔中"
 	mainDetail = fmt.Sprintf("步驟 0/%d", len(steps))
 	invalid(mainHwnd)
-	options := JobOptions{Destination: dest, JPEGQuality: prefs.JPEGQuality, Progress: func(done, total int) { pPost.Call(mainHwnd, progressMsg, uintptr(done), uintptr(total)) }}
+	options := JobOptions{Destination: dest, JPEGQuality: prefs.JPEGQuality, FilenameMode: prefs.FilenameMode, Media: prefs.Media, Progress: func(done, total int) { pPost.Call(mainHwnd, progressMsg, uintptr(done), uintptr(total)) }}
 	go func() {
 		result := runWorkflow(ctx, paths, steps, options)
 		resultMu.Lock()

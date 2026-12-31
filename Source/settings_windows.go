@@ -60,8 +60,13 @@ func openSettings() {
 	showMain()
 	invalid(mainHwnd)
 }
-func settingsBtn(r rect) rect      { return rect{r.R - 137, 28, r.R - 29, 62} }
-func settingsTabRect(idx int) rect { x := int32(29 + idx*139); return rect{x, 81, x + 130, 119} }
+func settingsBtn(r rect) rect { return rect{r.R - 137, 28, r.R - 29, 62} }
+func settingsTabRect(r rect, idx int) rect {
+	// Five tabs remain visible even at the supported minimum window width.
+	w := (r.R - 58 - 4*8) / 5
+	x := int32(29) + int32(idx)*(w+8)
+	return rect{x, 81, x + w, 119}
+}
 func settingsRow(r rect, i int) rect {
 	top := int32(136 + i*66)
 	return rect{29, top, r.R - 29, top + 61}
@@ -119,6 +124,19 @@ func settingsRows() []struct {
 			{"還原外觀", "只還原外觀選項，不清除常用、流程或其他設定", 1, false, "還原"},
 		}
 	}
+	if settingsTab == 4 {
+		m := prefs.Media.normalized()
+		return []struct {
+			title, sub string
+			typ        int
+			on         bool
+			value      string
+		}{
+			{"影音品質", "高品質、平衡或較小檔案（有損格式）", 1, false, mediaQualityNames[m.Quality]},
+			{"影片最大尺寸", "保留長寬比，不放大影片；不影響指定工具", 1, false, mediaSizeNames[m.Size]},
+			{"影片幀率", "保留原始，或固定 30 / 60 幀", 1, false, mediaFPSNames[m.FPS]},
+		}
+	}
 	if settingsTab == 2 {
 		mode := []string{"原檔旁", "下載資料夾", "自訂位置"}[prefs.OutputMode]
 		custom := prefs.OutputPath
@@ -135,6 +153,7 @@ func settingsRows() []struct {
 			{"選擇自訂資料夾", custom, 1, false, "瀏覽…"},
 			{"轉換後顯示檔案", "成功後在檔案總管中定位輸出", 0, prefs.Reveal, ""},
 			{"JPG 品質", "一般 JPG 轉換品質，不影響壓縮工具", 1, false, fmt.Sprintf("%d%%", prefs.JPEGQuality)},
+			{"輸出檔名", "保留動作名稱，依規則加前綴、後綴或日期", 1, false, filenameModeNames[prefs.FilenameMode]},
 		}
 	}
 	size := "中"
@@ -175,10 +194,10 @@ func settingsRows() []struct {
 func paintSettings(dc uintptr, r rect) {
 	glassCanvas(dc, r)
 	textDraw(dc, "設定", rect{30, 22, r.R - 145, 58}, 29, 750, white, false)
-	textDraw(dc, "FormatWheel / Windows 0.10", rect{30, 57, r.R - 148, 77}, 12, 500, muted, false)
+	textDraw(dc, "FormatWheel / Windows 0.11", rect{30, 57, r.R - 148, 77}, 12, 500, muted, false)
 	drawButton(dc, settingsBtn(r), "返回", false)
-	for i, label := range []string{"一般", "輪盤外觀", "輸出", "個人化"} {
-		drawButton(dc, settingsTabRect(i), label, settingsTab == i)
+	for i, label := range []string{"一般", "輪盤外觀", "輸出", "個人化", "影音"} {
+		drawButton(dc, settingsTabRect(r, i), label, settingsTab == i)
 	}
 	for i, row := range settingsRows() {
 		rr := settingsRow(r, i)
@@ -202,7 +221,7 @@ func paintSettings(dc uintptr, r rect) {
 	if settingsTab == 0 {
 		f := "未安裝"
 		if ffmpegPath() != "" {
-			f = "可用"
+			f = "已找到"
 		}
 		p := "缺少"
 		if pythonAvailable() {
@@ -220,6 +239,10 @@ func paintSettings(dc uintptr, r rect) {
 		textDraw(dc, fmt.Sprintf("FFmpeg：%s  Runtime：%s  OCR：%s  HEIC：%s", f, p, ocr, heic), rect{29, dy + 24, r.R - 29, dy + 48}, 12, 450, muted, false)
 		textDraw(dc, "設定儲存在本機。", rect{29, dy + 49, r.R - 170, dy + 86}, 12, 450, muted, false)
 		drawButton(dc, rect{r.R - 162, dy + 49, r.R - 29, dy + 86}, "清除最近紀錄", false)
+	} else if settingsTab == 4 {
+		textDraw(dc, "僅一般有損影音轉檔；壓縮、無損、指定 720p 和 GIF 保持專用設定。", rect{29, dy, r.R - 29, dy + 40}, 13, 500, muted, false)
+		textDraw(dc, "需要本機 FFmpeg。使用 CPU 編碼，無須額外 GPU 驅動。", rect{29, dy + 45, r.R - 29, dy + 75}, 12, 450, muted, false)
+		textDraw(dc, "目前："+mediaOptionsDescription(prefs.Media), rect{29, dy + 85, r.R - 29, dy + 112}, 14, 650, white, false)
 	} else if settingsTab == 1 || settingsTab == 3 {
 		textDraw(dc, "輪盤預覽", rect{29, dy, r.R - 29, dy + 25}, 15, 650, white, false)
 		drawButton(dc, rect{29, dy + 31, 177, dy + 70}, "開啟示範", false)
@@ -232,8 +255,8 @@ func settingsClick(p point, r rect) {
 		invalid(mainHwnd)
 		return
 	}
-	for i := 0; i < 4; i++ {
-		if in(p, settingsTabRect(i)) {
+	for i := 0; i < 5; i++ {
+		if in(p, settingsTabRect(r, i)) {
 			settingsTab = i
 			invalid(mainHwnd)
 			return
@@ -277,6 +300,15 @@ func settingsClick(p point, r rect) {
 					darkTheme = prefs.Dark
 					applyTheme()
 				}
+			} else if settingsTab == 4 {
+				switch i {
+				case 0:
+					prefs.Media.Quality = (prefs.Media.Quality + 1) % len(mediaQualityNames)
+				case 1:
+					prefs.Media.Size = (prefs.Media.Size + 1) % len(mediaSizeNames)
+				case 2:
+					prefs.Media.FPS = (prefs.Media.FPS + 1) % len(mediaFPSNames)
+				}
 			} else if settingsTab == 2 {
 				switch i {
 				case 0:
@@ -301,6 +333,8 @@ func settingsClick(p point, r rect) {
 						}
 					}
 					prefs.JPEGQuality = choices[idx]
+				case 4:
+					prefs.FilenameMode = (prefs.FilenameMode + 1) % len(filenameModeNames)
 				}
 			} else {
 				switch i {

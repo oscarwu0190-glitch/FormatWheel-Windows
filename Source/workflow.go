@@ -210,10 +210,17 @@ func runWorkflow(ctx context.Context, paths []string, steps []WorkflowStep, opts
 		}
 	}()
 	jobCtx = ctx
+	opts.nameTime = time.Now()
 	activeJob = opts
+	activeMediaCheckPath = ""
 	originalStamps := workflowInputStamps(paths)
 	activeStamps = originalStamps
-	defer func() { jobCtx = context.Background(); activeJob = JobOptions{}; activeStamps = nil }()
+	defer func() {
+		jobCtx = context.Background()
+		activeJob = JobOptions{}
+		activeStamps = nil
+		activeMediaCheckPath = ""
+	}()
 	if len(originalStamps) != len(paths) {
 		return Result{Errors: []string{"無法確認全部來源檔案"}}
 	}
@@ -249,7 +256,7 @@ func runWorkflow(ctx context.Context, paths []string, steps []WorkflowStep, opts
 		if e = os.Mkdir(stepDir, 0700); e != nil {
 			return workflowErr("建立暫存：", e)
 		}
-		activeJob = JobOptions{Destination: stepDir, JPEGQuality: opts.JPEGQuality, Argument: s.Argument}
+		activeJob = JobOptions{Destination: stepDir, JPEGQuality: opts.JPEGQuality, Media: opts.Media, Argument: s.Argument}
 		r := runActionInner(current, s.ID)
 		if len(r.Errors) > 0 {
 			return Result{Errors: []string{fmt.Sprintf("步驟 %d（%s）失敗：%s。中間檔已暫存隔離，不會發布輸出。", i+1, action.Action.Label, strings.Join(r.Errors, "；"))}}
@@ -285,7 +292,7 @@ func runWorkflow(ctx context.Context, paths []string, steps []WorkflowStep, opts
 	}
 	// No source may have changed since initial preflight, including earlier steps.
 	activeStamps = originalStamps
-	activeJob = JobOptions{Destination: dest}
+	activeJob = JobOptions{Destination: dest, FilenameMode: opts.FilenameMode, nameTime: opts.nameTime}
 	if e = verifyInputStamps(); e != nil {
 		return workflowErr("", e)
 	}
@@ -299,6 +306,7 @@ func runWorkflow(ctx context.Context, paths []string, steps []WorkflowStep, opts
 			base = strings.TrimSuffix(filepath.Base(final), ".tar.gz") + "-workflow"
 			extn = ".tar.gz"
 		}
+		base = namedBase(base, opts.FilenameMode, opts.nameTime)
 		done := false
 		for attempt := 0; attempt < 10000; attempt++ {
 			name := base

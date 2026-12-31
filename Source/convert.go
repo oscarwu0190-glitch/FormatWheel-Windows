@@ -152,11 +152,11 @@ func legacyActionsForKind(k string, tools bool) []Action {
 	}
 	switch k {
 	case "image":
-		return []Action{a("png", "PNG", "保留透明"), a("jpg", "JPG", "品質 90"), media("webp", "WebP", "需 FFmpeg"), a("pdf", "PDF", "多張合併"), advanced("removebg", "AI 去背", "透明 PNG"), a("bmp", "BMP", "點陣圖"), a("tiff", "TIFF", "無損"), a("gif", "GIF", "單幀")}
+		return []Action{a("png", "PNG", "保留透明"), a("jpg", "JPG", "依輸出設定"), media("webp", "WebP", "需 FFmpeg"), a("pdf", "PDF", "多張合併"), advanced("removebg", "AI 去背", "透明 PNG"), a("bmp", "BMP", "點陣圖"), a("tiff", "TIFF", "無損"), a("gif", "GIF", "單幀")}
 	case "video":
 		return []Action{media("mp4", "MP4", "H.264"), media("mov", "MOV", "H.264"), media("webm", "WebM", "VP9"), media("gifv", "GIF", "動畫預覽"), media("mp3", "MP3", "擷取音訊"), media("m4a", "M4A", "AAC"), media("wav", "WAV", "PCM"), a("zip", "ZIP", "原始檔")}
 	case "audio":
-		return []Action{media("mp3", "MP3", "192 kbps"), media("m4a", "M4A", "AAC"), media("wav", "WAV", "PCM"), media("flac", "FLAC", "無損"), media("aiff", "AIFF", "PCM"), media("opus", "Opus", "高效率"), media("ogg", "OGG", "Vorbis"), a("zip", "ZIP", "原始檔")}
+		return []Action{media("mp3", "MP3", "依影音設定"), media("m4a", "M4A", "AAC"), media("wav", "WAV", "PCM"), media("flac", "FLAC", "無損"), media("aiff", "AIFF", "PCM"), media("opus", "Opus", "高效率"), media("ogg", "OGG", "Vorbis"), a("zip", "ZIP", "原始檔")}
 	case "text", "structured":
 		return []Action{a("txt", "TXT", "純文字"), a("html", "HTML", "純文字網頁"), a("md", "Markdown", "純文字"), a("zip", "ZIP", "原始檔"), a("sha", "SHA-256", "檔案校驗"), a("path", "複製路徑", "剪貼簿"), a("name", "複製檔名", "剪貼簿")}
 	case "word":
@@ -573,6 +573,9 @@ func mediaConvert(p, id string) (string, error) {
 	if exe == "" {
 		return "", errors.New("請先安裝 FFmpeg 或把 ffmpeg.exe 放在本程式旁邊")
 	}
+	if err := checkMediaExecutable(jobCtx, exe); err != nil {
+		return "", err
+	}
 	extension := id
 	suffix := ""
 	var args []string
@@ -687,6 +690,7 @@ func mediaConvert(p, id string) (string, error) {
 	default:
 		return "", errors.New("不支援的 FFmpeg 動作")
 	}
+	args = mediaArgsForOptions(id, args, activeJob.Media)
 	dir, e := os.MkdirTemp(outputFolder(p), ".formatwheel-")
 	if e != nil {
 		return "", e

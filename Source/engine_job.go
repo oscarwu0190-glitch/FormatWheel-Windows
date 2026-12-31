@@ -9,13 +9,17 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 )
 
 type JobOptions struct {
-	Destination string // Empty: source sibling.
-	Progress    func(done, total int)
-	JPEGQuality int
-	Argument    string
+	Destination  string // Empty: source sibling.
+	Progress     func(done, total int)
+	JPEGQuality  int
+	FilenameMode int
+	Media        MediaOptions
+	nameTime     time.Time
+	Argument     string
 }
 type fileStamp struct {
 	size int64
@@ -26,6 +30,7 @@ var jobMu sync.Mutex
 var jobCtx = context.Background()
 var activeJob JobOptions
 var activeStamps map[string]fileStamp
+var activeMediaCheckPath string
 
 func runActionWithOptions(ctx context.Context, paths []string, id string, opts JobOptions) Result {
 	jobMu.Lock()
@@ -52,7 +57,9 @@ func runActionWithOptions(ctx context.Context, paths []string, id string, opts J
 		opts.Argument = arg
 	}
 	jobCtx = ctx
+	opts.nameTime = time.Now()
 	activeJob = opts
+	activeMediaCheckPath = ""
 	activeStamps = map[string]fileStamp{}
 	for _, p := range paths {
 		a, e := filepath.Abs(p)
@@ -63,7 +70,12 @@ func runActionWithOptions(ctx context.Context, paths []string, id string, opts J
 			activeStamps[a] = fileStamp{st.Size(), st.ModTime().UnixNano()}
 		}
 	}
-	defer func() { jobCtx = context.Background(); activeJob = JobOptions{}; activeStamps = nil }()
+	defer func() {
+		jobCtx = context.Background()
+		activeJob = JobOptions{}
+		activeStamps = nil
+		activeMediaCheckPath = ""
+	}()
 	if err := jobCtx.Err(); err != nil {
 		return Result{Errors: []string{"已取消轉檔"}}
 	}
@@ -133,7 +145,7 @@ func safeOutputBase(src string) string {
 	return base
 }
 func outputCandidate(src, suffix, extension string, i int) string {
-	name := safeOutputBase(src) + suffix
+	name := namedBase(safeOutputBase(src)+suffix, activeJob.FilenameMode, activeJob.nameTime)
 	if i > 0 {
 		name += fmt.Sprintf(" (%d)", i+1)
 	}

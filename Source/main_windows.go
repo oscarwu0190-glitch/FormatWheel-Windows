@@ -370,7 +370,7 @@ func paintMain(dc uintptr, r rect) {
 	// Quiet branding, crisp monochrome typography, one visually distinct primary action.
 	brandDial(dc, rect{30, 26, 77, 73})
 	textDraw(dc, "FormatWheel", rect{89, 22, w - 268, 55}, 27, 700, white, false)
-	textDraw(dc, "FILE CONVERTER   /   0.10", rect{90, 55, w - 268, 75}, 12, 600, muted, false)
+	textDraw(dc, "FILE CONVERTER   /   0.11", rect{90, 55, w - 268, 75}, 12, 600, muted, false)
 	drawButton(dc, settingsBtn(r), "設定", false)
 	drawButton(dc, searchMainButton(r), "搜尋工具", false)
 	hero := rect{28, 91, w - 28, 279}
@@ -884,7 +884,7 @@ func startConvertArg(paths []string, id, label, arg string) {
 	mainStatus = "轉換中：" + label
 	mainDetail = fmt.Sprintf("處理 %d 個檔案…", len(paths))
 	invalid(mainHwnd)
-	opts := JobOptions{Destination: dest, JPEGQuality: prefs.JPEGQuality, Argument: arg, Progress: func(done, total int) { pPost.Call(mainHwnd, progressMsg, uintptr(done), uintptr(total)) }}
+	opts := JobOptions{Destination: dest, JPEGQuality: prefs.JPEGQuality, FilenameMode: prefs.FilenameMode, Media: prefs.Media, Argument: arg, Progress: func(done, total int) { pPost.Call(mainHwnd, progressMsg, uintptr(done), uintptr(total)) }}
 	go func() {
 		r := runActionWithOptions(ctx, paths, id, opts)
 		resultMu.Lock()
@@ -1498,7 +1498,7 @@ func acquireInstance() uintptr {
 		}
 		// Do not retain a stale mutex handle while the other process exits.
 		closeHandle.Call(mutex)
-		w, _, _ := find.Call(ptr(unsafe.Pointer(wp("FluxFormatWheelNativeV3"))), ptr(unsafe.Pointer(wp("FormatWheel Windows 0.10"))))
+		w, _, _ := find.Call(ptr(unsafe.Pointer(wp("FluxFormatWheelNativeV3"))), ptr(unsafe.Pointer(wp("FormatWheel Windows 0.11"))))
 		if w != 0 {
 			// Send to the main window, never to the other window sharing this class.
 			if posted, _, _ := pPost.Call(w, showMsg, 0, 0); posted != 0 {
@@ -1528,8 +1528,11 @@ func acquireInstance() uintptr {
 		if old == 0 {
 			old, _, _ = find.Call(ptr(unsafe.Pointer(wp("FluxFormatWheelNativeV3"))), ptr(unsafe.Pointer(wp("FormatWheel Windows 0.9"))))
 		}
+		if old == 0 {
+			old, _, _ = find.Call(ptr(unsafe.Pointer(wp("FluxFormatWheelNativeV3"))), ptr(unsafe.Pointer(wp("FormatWheel Windows 0.10"))))
+		}
 		if old != 0 {
-			pMessage.Call(0, ptr(unsafe.Pointer(wp("舊版 FormatWheel 仍在背景。請先在工作管理員結束舊版，再開啟 0.10。"))), ptr(unsafe.Pointer(wp("FormatWheel"))), 0x30)
+			pMessage.Call(0, ptr(unsafe.Pointer(wp("舊版 FormatWheel 仍在背景。請先在工作管理員結束舊版，再開啟 0.11。"))), ptr(unsafe.Pointer(wp("FormatWheel"))), 0x30)
 			return 0
 		}
 		time.Sleep(80 * time.Millisecond)
@@ -1573,7 +1576,7 @@ func main() {
 		pMessage.Call(0, ptr(unsafe.Pointer(wp("無法建立 Windows 視窗。"))), ptr(unsafe.Pointer(wp("FormatWheel"))), 0x10)
 		return
 	}
-	mainHwnd, _, _ = pCreate.Call(0, ptr(unsafe.Pointer(cls)), ptr(unsafe.Pointer(wp("FormatWheel Windows 0.10"))), wsOverlappedWindow|wsClipChildren, 0x80000000, 0x80000000, 820, 765, 0, 0, instance, 0)
+	mainHwnd, _, _ = pCreate.Call(0, ptr(unsafe.Pointer(cls)), ptr(unsafe.Pointer(wp("FormatWheel Windows 0.11"))), wsOverlappedWindow|wsClipChildren, 0x80000000, 0x80000000, 820, 765, 0, 0, instance, 0)
 	wheelHwnd, _, _ = pCreate.Call(wsExTopmost|wsExToolwindow|wsExNoActivate, ptr(unsafe.Pointer(cls)), ptr(unsafe.Pointer(wp("FormatWheel · 轉檔輪盤"))), wsPopup, 0, 0, 580, 580, 0, 0, instance, 0)
 	if mainHwnd == 0 || wheelHwnd == 0 {
 		pMessage.Call(0, ptr(unsafe.Pointer(wp("無法開啟 FormatWheel。"))), ptr(unsafe.Pointer(wp("FormatWheel"))), 0x10)

@@ -28,6 +28,8 @@ type Preferences struct {
 	OutputMode          int              `json:"outputMode"`
 	OutputPath          string           `json:"outputPath"`
 	Reveal              bool             `json:"reveal"`
+	FilenameMode        int              `json:"filenameMode"`
+	Media               MediaOptions     `json:"media"`
 	JPEGQuality         int              `json:"jpegQuality"`
 	Workflows           []SavedWorkflow  `json:"workflows,omitempty"`
 	Favorites           []FavoriteAction `json:"favorites,omitempty"`
@@ -74,6 +76,8 @@ func decodePrefs(data []byte) (Preferences, error) {
 	if p.OutputMode < 0 || p.OutputMode > 2 {
 		p.OutputMode = 0
 	}
+	p.FilenameMode = boundedChoice(p.FilenameMode, len(filenameModeNames))
+	p.Media = p.Media.normalized()
 	if p.JPEGQuality < 35 || p.JPEGQuality > 100 {
 		p.JPEGQuality = 90
 	}

@@ -13,6 +13,7 @@ FormatWheel Windows is an independent Windows implementation inspired by [Elise6
 - Search for tools in Chinese or English, star your favorites, and save 2–8-step workflows that publish only their final outputs.
 - Work with archives, text, QR/barcodes, subtitles, and optional local FFmpeg/Tesseract tools.
 - Choose independent light/dark themes, eight preset accents or a custom color, wheel size, placement, and appearance.
+- Customize ordinary lossy media conversions with quality, maximum frame size and frame rate presets; name outputs using standard, prefix, suffix or date rules. Dedicated compression, lossless, GIF, stream-copy and explicit 720p actions retain their specialized settings.
 - No account, cloud upload, or subscription required. Originals are not overwritten. Optional startup registration is user-controlled.
 
 ## Getting started
@@ -22,7 +23,7 @@ Use a **full portable release** if available from this project's Releases page. 
 1. Drag one or more files and press Shift.
 2. Drop them on the circle, release, and click a conversion.
 3. Use **Search** to find tools and **Workflow** to chain operations.
-4. The default output location is next to the source; choose another folder in Settings.
+4. In Settings > Output, choose destination, JPEG quality, or filename rule; in Media, choose video/audio quality, maximum dimensions, and frame rate. Existing defaults are unchanged. The resolution limit fits within the selected dimensions without upscaling; fixed frame rates may duplicate or drop frames.
 5. Close the window to hide it in the tray. Right-click the tray icon and select Exit to quit.
 
 A cumulative update archive is not a standalone installation. Preserve the complete Runtime when updating.
@@ -43,7 +44,7 @@ A Linux Go test run checks the platform-independent engine; the Windows GUI and 
 
 ## Optional software
 
-- FFmpeg: optional audio/video conversions. Obtain it through [ffmpeg.org](https://ffmpeg.org/download.html); it is not included.
+- FFmpeg: optional audio/video conversions. Obtain it through [ffmpeg.org](https://ffmpeg.org/download.html); it is not included. Encoding is CPU-based; supported encoders depend on your FFmpeg build. Quality presets are not a guaranteed output size.
 - Tesseract: optional OCR, with the language data you need.
 - Microsoft Office: separately licensed, optional for native Office conversions.
 - HEIC: optional Pillow-HEIF support.
